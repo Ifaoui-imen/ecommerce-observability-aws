@@ -110,6 +110,13 @@
             <scope>test</scope>
         </dependency>
 
+                <!-- Logs JSON structurés (compatible Logback 1.4 / Spring Boot 3.2) -->
+        <dependency>
+            <groupId>net.logstash.logback</groupId>
+            <artifactId>logstash-logback-encoder</artifactId>
+            <version>7.4</version>
+        </dependency>
+
     </dependencies>
 
     <build>

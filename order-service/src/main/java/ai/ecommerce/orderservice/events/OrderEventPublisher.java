@@ -9,6 +9,7 @@ import software.amazon.awssdk.services.eventbridge.EventBridgeClient;
 import software.amazon.awssdk.services.eventbridge.model.PutEventsRequest;
 import software.amazon.awssdk.services.eventbridge.model.PutEventsRequestEntry;
 import software.amazon.awssdk.services.eventbridge.model.PutEventsResponse;
+import static net.logstash.logback.argument.StructuredArguments.kv;
 
 /** Publie les événements d'order-service sur le bus EventBridge ecommerce-bus */
 @Component
@@ -46,18 +47,20 @@ public class OrderEventPublisher {
                     PutEventsRequest.builder().entries(entry).build());
 
             // PutEvents ne lève pas d'exception si une entrée est refusée : il faut vérifier
-            if (response.failedEntryCount() != null && response.failedEntryCount() > 0) {
-                logger.error("OrderCreated rejected by EventBridge: orderId={} error={} {}",
-                        event.getOrderId(),
-                        response.entries().get(0).errorCode(),
-                        response.entries().get(0).errorMessage());
+                       if (response.failedEntryCount() != null && response.failedEntryCount() > 0) {
+                logger.error("OrderCreated rejected by EventBridge {} {} {}",
+                        kv("orderId", event.getOrderId()),
+                        kv("errorCode", response.entries().get(0).errorCode()),
+                        kv("errorMessage", response.entries().get(0).errorMessage()));
             } else {
-                logger.info("OrderCreated published to EventBridge: orderId={} eventId={} detail={}",
-                        event.getOrderId(), response.entries().get(0).eventId(), detail);
+                logger.info("OrderCreated published to EventBridge {} {} {}",
+                        kv("orderId", event.getOrderId()),
+                        kv("eventId", response.entries().get(0).eventId()),
+                        kv("eventType", "OrderCreated"));
             }
         } catch (Exception e) {
-            logger.error("Error publishing OrderCreated to EventBridge: orderId={} error={}",
-                    event.getOrderId(), e.getMessage(), e);
+                       logger.error("Error publishing OrderCreated to EventBridge {}",
+                    kv("orderId", event.getOrderId()), e);
         }
     }
 }

@@ -10,6 +10,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import static net.logstash.logback.argument.StructuredArguments.kv;
+
 /**
  * Lit order-queue (règle payment-result-rule) et met à jour le statut de la commande :
  *  - PaymentCompleted -> PAID
@@ -39,9 +41,11 @@ public class PaymentResultSqsListener {
         String newStatus;
         switch (detailType) {
             case "PaymentCompleted" -> newStatus = Order.STATUS_PAID;
-            case "PaymentFailed"    -> newStatus = Order.STATUS_PAYMENT_FAILED;
+            case "PaymentFailed" -> newStatus = Order.STATUS_PAYMENT_FAILED;
             default -> {
-                logger.warn("Ignored event on order-queue: detailType={} eventId={}", detailType, eventId);
+                logger.warn("Ignored event on order-queue {} {}",
+                        kv("eventType", detailType),
+                        kv("eventId", eventId));
                 return;
             }
         }
@@ -60,7 +64,12 @@ public class PaymentResultSqsListener {
         }
         orderRepository.save(order);
 
-        logger.info("Order status updated: orderId={} {} -> {} (paymentId={} eventId={})",
-                orderId, oldStatus, newStatus, detail.path("paymentId").asText(), eventId);
+        logger.info("Order status updated {} {} {} {} {} {}",
+                kv("orderId", orderId),
+                kv("oldStatus", oldStatus),
+                kv("newStatus", newStatus),
+                kv("eventType", detailType),
+                kv("paymentId", detail.path("paymentId").asText()),
+                kv("eventId", eventId));
     }
 }
