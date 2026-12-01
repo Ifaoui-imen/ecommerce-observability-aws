@@ -1,6 +1,7 @@
 package com.ai.ecommerce.paymentservice.events;
 
 import com.ai.ecommerce.paymentservice.Model.PaymentEvent;
+import com.ai.ecommerce.paymentservice.config.XRayTraceHeaders;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,6 +11,8 @@ import software.amazon.awssdk.services.eventbridge.EventBridgeClient;
 import software.amazon.awssdk.services.eventbridge.model.PutEventsRequest;
 import software.amazon.awssdk.services.eventbridge.model.PutEventsRequestEntry;
 import software.amazon.awssdk.services.eventbridge.model.PutEventsResponse;
+
+import static net.logstash.logback.argument.StructuredArguments.kv;
 
 /** Publie PaymentCompleted / PaymentFailed sur le bus EventBridge ecommerce-bus */
 @Component
@@ -31,29 +34,40 @@ public class PaymentEventPublisher {
     public void publish(PaymentEvent payment) {
         String detailType = "SUCCESS".equals(payment.getStatus()) ? "PaymentCompleted" : "PaymentFailed";
         try {
+            // Propagation : on joint le contexte de trace courant (celui de la commande d'origine)
+            String traceHeader = XRayTraceHeaders.current().orElse(null);
+            payment.setTraceHeader(traceHeader);                   // copie dans "detail" (repli)
+
             String detail = objectMapper.writeValueAsString(payment);
 
-            PutEventsResponse response = eventBridge.putEvents(PutEventsRequest.builder()
-                    .entries(PutEventsRequestEntry.builder()
-                            .eventBusName(busName)
-                            .source(SOURCE)
-                            .detailType(detailType)
-                            .detail(detail)
-                            .build())
-                    .build());
+            PutEventsRequestEntry.Builder entry = PutEventsRequestEntry.builder()
+                    .eventBusName(busName)
+                    .source(SOURCE)
+                    .detailType(detailType)
+                    .detail(detail);
+            if (traceHeader != null) {
+                entry.traceHeader(traceHeader);                    // voie officielle -> AWSTraceHeader
+            }
+
+            PutEventsResponse response = eventBridge.putEvents(
+                    PutEventsRequest.builder().entries(entry.build()).build());
 
             if (response.failedEntryCount() != null && response.failedEntryCount() > 0) {
-                logger.error("{} rejected by EventBridge: orderId={} error={} {}", detailType,
-                        payment.getOrderId(),
-                        response.entries().get(0).errorCode(),
-                        response.entries().get(0).errorMessage());
+                logger.error("{} rejected by EventBridge {} {} {}", detailType,
+                        kv("orderId", payment.getOrderId()),
+                        kv("errorCode", response.entries().get(0).errorCode()),
+                        kv("errorMessage", response.entries().get(0).errorMessage()));
             } else {
-                logger.info("{} published to EventBridge: orderId={} eventId={} detail={}", detailType,
-                        payment.getOrderId(), response.entries().get(0).eventId(), detail);
+                logger.info("{} published to EventBridge {} {} {} {} {}", detailType,
+                        kv("orderId", payment.getOrderId()),
+                        kv("paymentId", payment.getPaymentId()),
+                        kv("status", payment.getStatus()),
+                        kv("eventId", response.entries().get(0).eventId()),
+                        kv("eventType", detailType));
             }
         } catch (Exception e) {
-            logger.error("Error publishing {} to EventBridge: orderId={} error={}",
-                    detailType, payment.getOrderId(), e.getMessage(), e);
+            logger.error("Error publishing {} to EventBridge {}", detailType,
+                    kv("orderId", payment.getOrderId()), e);
         }
     }
 }

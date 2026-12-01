@@ -1,13 +1,17 @@
 package com.ai.ecommerce.paymentservice.Model;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 /** Contenu du champ "detail" des événements PaymentCompleted / PaymentFailed (voir docs/events.md) */
+@JsonInclude(JsonInclude.Include.NON_NULL)   // n'écrit pas les champs null (reason, traceHeader)
 public class PaymentEvent {
     private String paymentId;
     private Long orderId;
     private String userId;
-    private String status;     // SUCCESS / FAILED
+    private String status;       // SUCCESS / FAILED
     private double amount;
-    private String reason;     // rempli seulement si FAILED
+    private String reason;       // rempli seulement si FAILED
+    private String traceHeader;  // contexte de trace X-Ray (copie applicative)
 
     public PaymentEvent() {}
 
@@ -28,4 +32,7 @@ public class PaymentEvent {
 
     public String getReason() { return reason; }
     public void setReason(String reason) { this.reason = reason; }
+
+    public String getTraceHeader() { return traceHeader; }
+    public void setTraceHeader(String traceHeader) { this.traceHeader = traceHeader; }
 }
