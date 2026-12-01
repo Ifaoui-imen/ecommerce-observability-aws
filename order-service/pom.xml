@@ -47,6 +47,14 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+                        <!-- AWS X-Ray SDK for Java -->
+            <dependency>
+                <groupId>com.amazonaws</groupId>
+                <artifactId>aws-xray-recorder-sdk-bom</artifactId>
+                <version>2.17.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -116,6 +124,15 @@
             <artifactId>logstash-logback-encoder</artifactId>
             <version>7.4</version>
         </dependency>
+
+                <!-- AWS X-Ray : recorder + filtre servlet (jakarta) -->
+        <dependency>
+            <groupId>com.amazonaws</groupId>
+            <artifactId>aws-xray-recorder-sdk-core</artifactId>
+        </dependency>
+
+        <!-- AWS X-Ray : copie le Trace ID dans le MDC (-> champ traceId des logs) -->
+       
 
     </dependencies>
 
