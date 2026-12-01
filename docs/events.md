@@ -15,3 +15,10 @@
 
 ## PaymentFailed – detail
 {"paymentId": "uuid", "orderId": 4, "userId": 1, "amount": 2400.0, "status": "FAILED", "reason": "..."}
+
+Champ	Signification
+service	nom du service (automatique)
+orderId	identifiant de la commande
+eventId	identifiant de l'événement EventBridge
+eventType	OrderCreated, PaymentCompleted, PaymentFailed
+traceId	identifiant de trace X-Ray (ajouté à l'étape 1.3.2)
