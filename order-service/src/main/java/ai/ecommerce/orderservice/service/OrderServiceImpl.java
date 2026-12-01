@@ -8,7 +8,7 @@ import ai.ecommerce.orderservice.events.OrderCreatedEvent;
 import ai.ecommerce.orderservice.events.OrderEventPublisher;
 import ai.ecommerce.orderservice.repository.OrderRepository;
 import org.springframework.stereotype.Service;
-
+import com.amazonaws.xray.AWSXRay;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -51,6 +51,12 @@ public class OrderServiceImpl implements OrderService {
 
         // Save Order
         Order savedOrder = orderRepository.save(order);
+                // Rend la trace X-Ray recherchable : annotation.orderId = 23
+        AWSXRay.getCurrentSegmentOptional().ifPresent(segment -> {
+            segment.putAnnotation("orderId", savedOrder.getId());
+            segment.putAnnotation("userId", savedOrder.getUserId());
+            segment.putAnnotation("eventType", "OrderCreated");
+        });
 
         // Publish OrderCreated on EventBridge
         List<OrderCreatedEvent.Item> eventItems = new ArrayList<>();

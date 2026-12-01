@@ -9,6 +9,8 @@ public class OrderCreatedEvent {
     private Long userId;
     private Double totalAmount;
     private List<Item> items;
+        // Contexte de trace X-Ray (copie applicative, en plus du TraceHeader EventBridge)
+    private String traceHeader;
 
     public OrderCreatedEvent() {}
 
@@ -27,6 +29,9 @@ public class OrderCreatedEvent {
 
     public Double getTotalAmount() { return totalAmount; }
     public void setTotalAmount(Double totalAmount) { this.totalAmount = totalAmount; }
+
+        public String getTraceHeader() { return traceHeader; }
+    public void setTraceHeader(String traceHeader) { this.traceHeader = traceHeader; }
 
     public List<Item> getItems() { return items; }
     public void setItems(List<Item> items) { this.items = items; }

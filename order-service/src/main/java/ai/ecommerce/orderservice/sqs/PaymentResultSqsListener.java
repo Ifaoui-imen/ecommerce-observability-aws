@@ -2,11 +2,13 @@ package ai.ecommerce.orderservice.sqs;
 
 import ai.ecommerce.orderservice.entity.Order;
 import ai.ecommerce.orderservice.repository.OrderRepository;
+import com.amazonaws.xray.AWSXRay;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.awspring.cloud.sqs.annotation.SqsListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +18,7 @@ import static net.logstash.logback.argument.StructuredArguments.kv;
  * Lit order-queue (règle payment-result-rule) et met à jour le statut de la commande :
  *  - PaymentCompleted -> PAID
  *  - PaymentFailed    -> PAYMENT_FAILED (+ raison)
+ * Chaque message est traité dans un segment X-Ray rattaché à la trace d'origine.
  */
 @Component
 public class PaymentResultSqsListener {
@@ -24,19 +27,30 @@ public class PaymentResultSqsListener {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final OrderRepository orderRepository;
+    private final SqsTracing sqsTracing;
 
-    public PaymentResultSqsListener(OrderRepository orderRepository) {
+    public PaymentResultSqsListener(OrderRepository orderRepository, SqsTracing sqsTracing) {
         this.orderRepository = orderRepository;
+        this.sqsTracing = sqsTracing;
     }
 
     @SqsListener("${app.sqs.queue-name:order-queue}")
     @Transactional
-    public void onMessage(String message) throws Exception {
+    public void onMessage(String message,
+                          // attribut système SQS transmis par EventBridge (absent s'il n'est pas propagé)
+                          @Header(name = "Sqs_Msa_AWSTraceHeader", required = false) String awsTraceHeader)
+            throws Exception {
 
         JsonNode envelope = objectMapper.readTree(message);
         String detailType = envelope.path("detail-type").asText();
         String eventId = envelope.path("id").asText();
         JsonNode detail = envelope.path("detail");
+
+        sqsTracing.inSegment(awsTraceHeader, detail, detailType,
+                () -> handle(detailType, eventId, detail));
+    }
+
+    private void handle(String detailType, String eventId, JsonNode detail) {
 
         String newStatus;
         switch (detailType) {
@@ -51,6 +65,8 @@ public class PaymentResultSqsListener {
         }
 
         long orderId = detail.path("orderId").asLong();
+        AWSXRay.getCurrentSegmentOptional()
+                .ifPresent(segment -> segment.putAnnotation("orderId", orderId));
 
         // Commande inconnue : exception -> 3 essais puis order-dlq (incident visible)
         Order order = orderRepository.findById(orderId)
