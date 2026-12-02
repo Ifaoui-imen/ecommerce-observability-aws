@@ -98,6 +98,33 @@
             <scope>test</scope>
         </dependency>
 
+
+                <!-- Logs JSON structurés -->
+        <dependency>
+            <groupId>net.logstash.logback</groupId>
+            <artifactId>logstash-logback-encoder</artifactId>
+            <version>7.4</version>
+        </dependency>
+
+        <!-- AWS X-Ray : recorder + filtre servlet -->
+        <dependency>
+            <groupId>com.amazonaws</groupId>
+            <artifactId>aws-xray-recorder-sdk-core</artifactId>
+        </dependency>
+
+        <!-- AWS X-Ray : sous-segments pour les requêtes SQL -->
+        <dependency>
+            <groupId>com.amazonaws</groupId>
+            <artifactId>aws-xray-recorder-sdk-sql</artifactId>
+        </dependency>
+
+        <!-- CloudWatch Embedded Metric Format (EMF) -->
+        <dependency>
+            <groupId>software.amazon.cloudwatchlogs</groupId>
+            <artifactId>aws-embedded-metrics</artifactId>
+            <version>4.2.0</version>
+        </dependency>
+
     </dependencies>
 
     <!-- Spring Cloud Dependencies (compatible with Boot 3.2.x) -->
@@ -107,6 +134,15 @@
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>
                 <version>2023.0.3</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+               <!-- AWS X-Ray SDK for Java -->
+            <dependency>
+                <groupId>com.amazonaws</groupId>
+                <artifactId>aws-xray-recorder-sdk-bom</artifactId>
+                <version>2.17.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>

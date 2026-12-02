@@ -93,9 +93,17 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/auth_service_db
       - SPRING_DATASOURCE_USERNAME=postgres
       - SPRING_DATASOURCE_PASSWORD=postgres
+            # --- X-Ray ---
+      - AWS_XRAY_DAEMON_ADDRESS=xray-daemon:2000
+      - AWS_XRAY_CONTEXT_MISSING=IGNORE_ERROR
+      # --- Métriques EMF ---
+      - AWS_EMF_ENVIRONMENT=Local
+      - AWS_EMF_SERVICE_NAME=user-service      # product-service pour l'autre
     depends_on:
       postgres:
         condition: service_healthy
+      xray-daemon:
+        condition: service_started
     restart: on-failure
     networks:
       - backend-net
@@ -112,9 +120,17 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/userdb
       - SPRING_DATASOURCE_USERNAME=postgres
       - SPRING_DATASOURCE_PASSWORD=postgres
+            # --- X-Ray ---
+      - AWS_XRAY_DAEMON_ADDRESS=xray-daemon:2000
+      - AWS_XRAY_CONTEXT_MISSING=IGNORE_ERROR
+      # --- Métriques EMF ---
+      - AWS_EMF_ENVIRONMENT=Local
+      - AWS_EMF_SERVICE_NAME=user-service      # product-service pour l'autre
     depends_on:
       postgres:
         condition: service_healthy
+      xray-daemon:
+        condition: service_started
     restart: on-failure
     networks:
       - backend-net
@@ -130,9 +146,17 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/ai_ecommerce_db
       - SPRING_DATASOURCE_USERNAME=postgres
       - SPRING_DATASOURCE_PASSWORD=postgres
+            # --- X-Ray ---
+      - AWS_XRAY_DAEMON_ADDRESS=xray-daemon:2000
+      - AWS_XRAY_CONTEXT_MISSING=IGNORE_ERROR
+      # --- Métriques EMF ---
+      - AWS_EMF_ENVIRONMENT=Local
+      - AWS_EMF_SERVICE_NAME=user-service      # product-service pour l'autre
     depends_on:
       postgres:
         condition: service_healthy
+      xray-daemon:
+        condition: service_started
     restart: on-failure
     networks:
       - backend-net
