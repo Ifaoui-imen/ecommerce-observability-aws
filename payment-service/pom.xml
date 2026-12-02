@@ -84,6 +84,13 @@
             <artifactId>aws-xray-recorder-sdk-aws-sdk-v2-instrumentor</artifactId>
         </dependency>
 
+                <!-- CloudWatch Embedded Metric Format (EMF) -->
+        <dependency>
+            <groupId>software.amazon.cloudwatchlogs</groupId>
+            <artifactId>aws-embedded-metrics</artifactId>
+            <version>4.2.0</version>
+        </dependency>
+
     </dependencies>
 
     <dependencyManagement>

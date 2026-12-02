@@ -241,6 +241,9 @@ services:
             # --- X-Ray ---
       - AWS_XRAY_DAEMON_ADDRESS=xray-daemon:2000
       - AWS_XRAY_CONTEXT_MISSING=IGNORE_ERROR    # mettre 0.3 pour simuler 30 % d'éche
+            # --- Métriques EMF ---
+      - AWS_EMF_ENVIRONMENT=Local
+      - AWS_EMF_SERVICE_NAME=payment-service
     depends_on:
     
       localstack:

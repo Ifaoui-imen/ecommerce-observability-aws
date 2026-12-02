@@ -32,12 +32,22 @@ public class XRayConfig {
 
     @Bean
     public FilterRegistrationBean<Filter> xrayFilter(
-        @Value("${spring.application.name:payment-service}") String serviceName)  {
+            @Value("${spring.application.name:payment-service}") String serviceName) {
 
         FilterRegistrationBean<Filter> registration = new FilterRegistrationBean<>();
         registration.setFilter(new AWSXRayServletFilter(SegmentNamingStrategy.fixed(serviceName)));
         registration.addUrlPatterns("/api/*");                   // pas de trace pour /actuator/health
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE);       // le segment englobe toute la requête
+        return registration;
+    }
+
+    @Bean
+    public FilterRegistrationBean<MetricsHttpFilter> metricsFilter(EmfMetrics emfMetrics) {
+        FilterRegistrationBean<MetricsHttpFilter> registration = new FilterRegistrationBean<>();
+        registration.setFilter(new MetricsHttpFilter(emfMetrics));
+        registration.addUrlPatterns("/api/*");
+        // JUSTE APRÈS le filtre X-Ray : le traceId est déjà dans le MDC quand la métrique est émise
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
         return registration;
     }
 }

@@ -18,6 +18,8 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import static net.logstash.logback.argument.StructuredArguments.kv;
 
+import com.ai.ecommerce.paymentservice.config.EmfMetrics;
+
 /**
  * Lit payment-queue (OrderCreated), simule le paiement, puis publie
  * PaymentCompleted ou PaymentFailed sur EventBridge.
@@ -28,18 +30,21 @@ public class OrderCreatedSqsListener {
 
     private static final Logger logger = LoggerFactory.getLogger(OrderCreatedSqsListener.class);
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+      private final ObjectMapper objectMapper = new ObjectMapper();
     private final PaymentEventPublisher publisher;
     private final SqsTracing sqsTracing;
+    private final EmfMetrics metrics;
     private final double maxAmount;     // au-delà : refus systématique (échec prévisible)
     private final double failureRate;   // 0.0 à 1.0 : refus aléatoire (injection de pannes)
 
     public OrderCreatedSqsListener(PaymentEventPublisher publisher,
                                    SqsTracing sqsTracing,
+                                   EmfMetrics metrics,
                                    @Value("${app.payment.max-amount:10000}") double maxAmount,
                                    @Value("${app.payment.failure-rate:0.0}") double failureRate) {
         this.publisher = publisher;
         this.sqsTracing = sqsTracing;
+        this.metrics = metrics;
         this.maxAmount = maxAmount;
         this.failureRate = failureRate;
     }
@@ -85,16 +90,27 @@ public class OrderCreatedSqsListener {
         payment.setAmount(amount);
 
         // Simulation du prestataire de paiement
+               // Simulation du prestataire de paiement
+        // reasonCode : valeur COURTE et STABLE, utilisable comme dimension (contrairement au texte de "reason")
+        String reasonCode = null;
         if (amount > maxAmount) {
             payment.setStatus("FAILED");
             payment.setReason("amount exceeds limit (" + maxAmount + ")");
+            reasonCode = "AMOUNT_LIMIT";
         } else if (ThreadLocalRandom.current().nextDouble() < failureRate) {
             payment.setStatus("FAILED");
             payment.setReason("payment provider declined (simulated, failure-rate=" + failureRate + ")");
+            reasonCode = "PROVIDER_DECLINED";
         } else {
             payment.setStatus("SUCCESS");
         }
 
+        // Métrique métier
+        if (reasonCode == null) {
+            metrics.count("PaymentCompleted");
+        } else {
+            metrics.count("PaymentFailed", "Reason", reasonCode);
+        }
         AWSXRay.getCurrentSegmentOptional()
                 .ifPresent(segment -> segment.putAnnotation("paymentStatus", payment.getStatus()));
 
