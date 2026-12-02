@@ -185,11 +185,19 @@ services:
       - SPRING_CLOUD_AWS_REGION_STATIC=us-east-1
       - AWS_ACCESS_KEY_ID=test
       - AWS_SECRET_ACCESS_KEY=test
+            # --- X-Ray ---
+      - AWS_XRAY_DAEMON_ADDRESS=xray-daemon:2000
+      - AWS_XRAY_CONTEXT_MISSING=IGNORE_ERROR
+      # --- Métriques EMF ---
+      - AWS_EMF_ENVIRONMENT=Local
+      - AWS_EMF_SERVICE_NAME=cart-service
     depends_on:
       redis:
         condition: service_healthy
       localstack:
         condition: service_healthy
+      xray-daemon:
+        condition: service_started
     restart: on-failure
     networks:
       - backend-net
