@@ -40,4 +40,14 @@ public class XRayConfig {
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE);       // le segment englobe toute la requête
         return registration;
     }
+
+    @Bean
+    public FilterRegistrationBean<MetricsHttpFilter> metricsFilter(EmfMetrics emfMetrics) {
+        FilterRegistrationBean<MetricsHttpFilter> registration = new FilterRegistrationBean<>();
+        registration.setFilter(new MetricsHttpFilter(emfMetrics));
+        registration.addUrlPatterns("/api/*");
+        // JUSTE APRÈS le filtre X-Ray : le traceId est déjà dans le MDC quand la métrique est émise
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
+        return registration;
+    }
 }

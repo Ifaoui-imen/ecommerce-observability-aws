@@ -1,5 +1,6 @@
 package ai.ecommerce.orderservice.sqs;
 
+import ai.ecommerce.orderservice.config.EmfMetrics;
 import ai.ecommerce.orderservice.entity.Order;
 import ai.ecommerce.orderservice.repository.OrderRepository;
 import com.amazonaws.xray.AWSXRay;
@@ -18,7 +19,8 @@ import static net.logstash.logback.argument.StructuredArguments.kv;
  * Lit order-queue (règle payment-result-rule) et met à jour le statut de la commande :
  *  - PaymentCompleted -> PAID
  *  - PaymentFailed    -> PAYMENT_FAILED (+ raison)
- * Chaque message est traité dans un segment X-Ray rattaché à la trace d'origine.
+ * Chaque message est traité dans un segment X-Ray rattaché à la trace d'origine,
+ * et produit des métriques EMF (traitement SQS + métier).
  */
 @Component
 public class PaymentResultSqsListener {
@@ -28,10 +30,15 @@ public class PaymentResultSqsListener {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final OrderRepository orderRepository;
     private final SqsTracing sqsTracing;
+    private final EmfMetrics metrics;
 
-    public PaymentResultSqsListener(OrderRepository orderRepository, SqsTracing sqsTracing) {
+    // Les TROIS dépendances sont reçues ET affectées : sinon "variable might not have been initialized"
+    public PaymentResultSqsListener(OrderRepository orderRepository,
+                                    SqsTracing sqsTracing,
+                                    EmfMetrics metrics) {
         this.orderRepository = orderRepository;
         this.sqsTracing = sqsTracing;
+        this.metrics = metrics;
     }
 
     @SqsListener("${app.sqs.queue-name:order-queue}")
@@ -79,6 +86,9 @@ public class PaymentResultSqsListener {
             order.setPaymentFailureReason(detail.path("reason").asText(null));
         }
         orderRepository.save(order);
+
+        // Métrique métier
+        metrics.count(Order.STATUS_PAID.equals(newStatus) ? "OrdersPaid" : "OrdersPaymentFailed");
 
         logger.info("Order status updated {} {} {} {} {} {}",
                 kv("orderId", orderId),

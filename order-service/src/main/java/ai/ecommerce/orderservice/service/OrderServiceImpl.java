@@ -1,5 +1,6 @@
 package ai.ecommerce.orderservice.service;
 
+import ai.ecommerce.orderservice.config.EmfMetrics;
 import ai.ecommerce.orderservice.dto.OrderItemRequest;
 import ai.ecommerce.orderservice.dto.OrderRequest;
 import ai.ecommerce.orderservice.entity.Order;
@@ -7,8 +8,9 @@ import ai.ecommerce.orderservice.entity.OrderItem;
 import ai.ecommerce.orderservice.events.OrderCreatedEvent;
 import ai.ecommerce.orderservice.events.OrderEventPublisher;
 import ai.ecommerce.orderservice.repository.OrderRepository;
-import org.springframework.stereotype.Service;
 import com.amazonaws.xray.AWSXRay;
+import org.springframework.stereotype.Service;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,11 +19,14 @@ public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
     private final OrderEventPublisher eventPublisher;    // EventBridge
+    private final EmfMetrics metrics;                    // métriques CloudWatch (EMF)
 
     public OrderServiceImpl(OrderRepository orderRepository,
-                            OrderEventPublisher eventPublisher) {
+                            OrderEventPublisher eventPublisher,
+                            EmfMetrics metrics) {
         this.orderRepository = orderRepository;
         this.eventPublisher = eventPublisher;
+        this.metrics = metrics;
     }
 
     @Override
@@ -51,12 +56,16 @@ public class OrderServiceImpl implements OrderService {
 
         // Save Order
         Order savedOrder = orderRepository.save(order);
-                // Rend la trace X-Ray recherchable : annotation.orderId = 23
+
+        // Rend la trace X-Ray recherchable : annotation.orderId = ...
         AWSXRay.getCurrentSegmentOptional().ifPresent(segment -> {
             segment.putAnnotation("orderId", savedOrder.getId());
             segment.putAnnotation("userId", savedOrder.getUserId());
             segment.putAnnotation("eventType", "OrderCreated");
         });
+
+        // Métrique métier
+        metrics.count("OrdersCreated");
 
         // Publish OrderCreated on EventBridge
         List<OrderCreatedEvent.Item> eventItems = new ArrayList<>();

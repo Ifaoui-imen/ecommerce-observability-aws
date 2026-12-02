@@ -207,6 +207,10 @@ services:
             # --- X-Ray ---
       - AWS_XRAY_DAEMON_ADDRESS=xray-daemon:2000
       - AWS_XRAY_CONTEXT_MISSING=IGNORE_ERROR 
+            # --- Métriques EMF ---
+      - AWS_EMF_ENVIRONMENT=Local          # écrit les lignes EMF sur stdout (local ET ECS via awslogs)
+      - AWS_EMF_NAMESPACE=Ecommerce
+      - AWS_EMF_SERVICE_NAME=order-service
         # temporaire : le polling SQS tourne hors segment (corrigé en 1.3.4)   # pas d'exception si un code tourne hors segment
     depends_on:
       postgres:

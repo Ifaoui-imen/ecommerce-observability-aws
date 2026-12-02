@@ -144,6 +144,13 @@
             <artifactId>aws-xray-recorder-sdk-sql</artifactId>
         </dependency>
 
+                <!-- CloudWatch Embedded Metric Format (EMF) : métriques écrites comme lignes JSON sur stdout -->
+        <dependency>
+            <groupId>software.amazon.cloudwatchlogs</groupId>
+            <artifactId>aws-embedded-metrics</artifactId>
+            <version>4.2.0</version>
+        </dependency>
+
     </dependencies>
 
     <build>
