@@ -36,6 +36,7 @@
     <logger name="com.zaxxer.hikari" level="WARN"/>
         <!-- le SDK X-Ray est bavard quand le daemon ne peut pas joindre AWS (normal en local) -->
     <logger name="com.amazonaws.xray" level="WARN"/>
+    <logger name="software.amazon.cloudwatchlogs.emf" level="WARN"/>
         <!-- résumé des segments X-Ray (vérification locale) : passer en INFO pour le désactiver -->
     <logger name="ai.ecommerce.orderservice.config.XRaySegmentSummaryListener" level="DEBUG"/>
 

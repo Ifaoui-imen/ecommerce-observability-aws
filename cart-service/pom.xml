@@ -14,6 +14,8 @@
     <properties>
         <java.version>17</java.version>
         <maven.compiler.release>17</maven.compiler.release>
+          <!-- pas de spring-boot-starter-parent : conserver le nom des paramètres (@PathVariable, @RequestParam) -->
+        <maven.compiler.parameters>true</maven.compiler.parameters>
         <spring-boot.version>3.2.3</spring-boot.version>
     </properties>
 

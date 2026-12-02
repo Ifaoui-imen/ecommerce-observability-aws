@@ -20,6 +20,7 @@
     </appender>
 
     <logger name="com.amazonaws.xray" level="WARN"/>
+    <logger name="software.amazon.cloudwatchlogs.emf" level="WARN"/>
     <!-- résumé des segments X-Ray (vérification locale) : passer en INFO pour le désactiver -->
     <logger name="com.ai.ecommerce.paymentservice.config.XRaySegmentSummaryListener" level="DEBUG"/>
 
