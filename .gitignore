@@ -40,3 +40,9 @@ application.properties
 src/main/resources/application.properties
 */src/main/resources/application.properties
 
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
