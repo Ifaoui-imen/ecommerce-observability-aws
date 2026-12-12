@@ -12,3 +12,24 @@ module "network" {
   service_port_from = 8080
   service_port_to   = 8099
 }
+
+module "messaging" {
+  source = "./modules/messaging"
+
+  project  = var.project
+  bus_name = "ecommerce-bus"
+  queues   = ["order", "payment", "inventory", "notification", "cart"]
+
+  rules = {
+    "order-created-rule" = {
+      source       = "ecommerce.order"
+      detail_types = ["OrderCreated"]
+      targets      = ["payment", "inventory", "notification", "cart"]
+    }
+    "payment-result-rule" = {
+      source       = "ecommerce.payment"
+      detail_types = ["PaymentCompleted", "PaymentFailed"]
+      targets      = ["order", "inventory", "notification"]
+    }
+  }
+}
