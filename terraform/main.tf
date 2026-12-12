@@ -33,3 +33,12 @@ module "messaging" {
     }
   }
 }
+
+module "data" {
+  source = "./modules/data"
+
+  project     = var.project
+  subnet_ids  = module.network.public_subnet_ids
+  rds_sg_id   = module.network.security_group_ids["rds"]
+  db_password = var.db_password
+}

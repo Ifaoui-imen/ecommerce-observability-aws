@@ -1,0 +1,2 @@
+# Copier ce fichier en terraform.tfvars et remplir la valeur
+db_password = "A_REMPLIR"

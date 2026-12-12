@@ -9,3 +9,9 @@ variable "project" {
   type        = string
   default     = "ecommerce"
 }
+
+variable "db_password" {
+  description = "Mot de passe maître de RDS (défini dans terraform.tfvars, jamais commité)"
+  type        = string
+  sensitive   = true
+}

@@ -17,3 +17,7 @@ output "event_bus" {
 output "queue_urls" {
   value = module.messaging.queue_urls
 }
+
+output "db_address" {
+  value = module.data.db_address
+}
